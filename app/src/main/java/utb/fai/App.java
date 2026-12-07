@@ -12,45 +12,42 @@ public class App {
 			if (args[0].startsWith("--help")) {
 				System.out.printf("Pouziti: Server [PORT] [MAX_CONNECTIONS]\n" +
 						"Pokud neni PORT specifikovan, pouzije se defaultni port %d\n" +
-						"Pokud neni MAX_CONNECTIONS specifikovan, pouzije se defaultni pocet=%d", port, max_conn);
+						"Pokud neni MAX_CONNECTIONS specifikovan, pouzije se defaultni pocet=%d\n", port, max_conn);
 				return;
 			}
 			try {
 				port = Integer.decode(args[0]);
 			} catch (NumberFormatException e) {
-				System.err.printf("Argument %s neni integer, pouziji se defaultni hodnoty", args[0], port);
+				System.err.printf("Argument %s neni integer, pouziji se defaultni hodnoty\n", args[0]);
 			}
-			if (args.length > 1)
+			if (args.length > 1) {
 				try {
 					max_conn = Integer.decode(args[1]);
 				} catch (NumberFormatException e) {
-					System.err.printf("Argument %s neni integer, pouziji se defaultni hodnoty", args[1], max_conn);
+					System.err.printf("Argument %s neni integer, pouziji se defaultni hodnoty\n", args[1]);
 				}
+			}
 		}
-		
+
 		System.out.printf("IM server listening on port %d, maximum nr. of connections=%d...\n", port, max_conn);
-		ExecutorService pool = Executors.newFixedThreadPool(2 * max_conn);
+		ExecutorService pool = Executors.newCachedThreadPool();
 		ActiveHandlers activeHandlers = new ActiveHandlers();
 
-		try {
-			ServerSocket sSocket = new ServerSocket(port);
-			do {
+		try (ServerSocket sSocket = new ServerSocket(port)) {
+			while (!pool.isShutdown()) {
 				Socket clientSocket = sSocket.accept();
 				clientSocket.setKeepAlive(true);
 				SocketHandler handler = new SocketHandler(clientSocket, activeHandlers);
 				pool.execute(handler.inputHandler);
 				pool.execute(handler.outputHandler);
-			} while (!pool.isTerminated());
-		} catch (UnknownHostException e) {
-			e.printStackTrace();
+			}
 		} catch (IOException e) {
 			e.printStackTrace();
+		} finally {
 			pool.shutdown();
 			try {
 				if (!pool.awaitTermination(60, TimeUnit.SECONDS)) {
 					pool.shutdownNow();
-					if (!pool.awaitTermination(60, TimeUnit.SECONDS))
-						System.err.println("Pool did not terminate");
 				}
 			} catch (InterruptedException ie) {
 				pool.shutdownNow();

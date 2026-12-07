@@ -1,8 +1,8 @@
 package utb.fai;
 
-import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -55,15 +55,22 @@ public class ActiveHandlers {
     }
 
     synchronized void sendMessageToRoom(SocketHandler sender, String message) {
-        Set<String> senderRoomky = new HashSet<>(sender.rooms);
+        if (sender.name == null) {
+            return;
+        }
+        Set<String> senderRooms = new HashSet<>(sender.rooms);
         for (SocketHandler handler : activeHandlersSet) {
-            if (handler != sender && !java.util.Collections.disjoint(handler.rooms, senderRoomky)) {
+            if (handler != sender && handler.name != null
+                    && !Collections.disjoint(handler.rooms, senderRooms)) {
                 handler.send(message);
             }
         }
     }
 
     synchronized boolean sendPrivateMessage(SocketHandler sender, String recipientName, String message) {
+        if (sender.name == null) {
+            return false;
+        }
         for (SocketHandler handler : activeHandlersSet) {
             if (handler.name != null && handler.name.equalsIgnoreCase(recipientName)) {
                 handler.send("[" + sender.name + "] >> " + message);

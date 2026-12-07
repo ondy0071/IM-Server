@@ -18,7 +18,7 @@ public class SocketHandler {
     final Socket mySocket;
     final String clientID;
     final ActiveHandlers activeHandlers;
-    final ArrayBlockingQueue<String> messages = new ArrayBlockingQueue<>(20);
+    final ArrayBlockingQueue<String> messages = new ArrayBlockingQueue<>(100);
     final CountDownLatch startSignal = new CountDownLatch(2);
     final OutputHandler outputHandler = new OutputHandler();
     final InputHandler inputHandler = new InputHandler();
@@ -57,7 +57,7 @@ public class SocketHandler {
         } else if (isCommand(request, "#leave")) {
             leaveRoom(request.substring("#leave".length()).trim());
         } else if (request.equals("#groups")) {
-            send("Your rooms: " + String.join(", ", activeHandlers.getRooms(this)));
+            send(String.join(",", activeHandlers.getRooms(this)));
         } else {
             String senderName = activeHandlers.getName(this);
             String message = "[" + senderName + "] >> " + request;
